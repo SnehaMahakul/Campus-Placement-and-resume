@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: campus-placement-ats
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health.php
+    envVars:
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: "3306"
+      - key: DB_NAME
+        value: campus_placement_ats
+      - key: DB_USER
+        sync: false
+      - key: DB_PASS
+        sync: false
