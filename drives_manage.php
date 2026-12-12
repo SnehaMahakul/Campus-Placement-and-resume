@@ -21,8 +21,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $branches = trim($_POST['eligible_branch'] ?? '');
         $cgpa = (float) ($_POST['min_cgpa'] ?? 0);
         $year = ($_POST['graduation_year'] ?? '') !== '' ? (int) $_POST['graduation_year'] : null;
-        $driveDate = str_replace('T', ' ', $_POST['drive_date'] ?? '');
-        $deadline = str_replace('T', ' ', $_POST['application_deadline'] ?? '');
+        $driveTs = strtotime(str_replace('T', ' ', $_POST['drive_date'] ?? ''));
+        $deadlineTs = strtotime(str_replace('T', ' ', $_POST['application_deadline'] ?? ''));
         $description = trim($_POST['description'] ?? '');
 
         if (
@@ -30,12 +30,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             || $role === ''
             || $cgpa < 0
             || $cgpa > 10
-            || strtotime($driveDate) === false
-            || strtotime($deadline) === false
-            || strtotime($deadline) > strtotime($driveDate)
+            || $driveTs === false
+            || $deadlineTs === false
+            || $deadlineTs > $driveTs
         ) {
             flash('Invalid drive details. Deadline must be before drive date.', 'error');
         } else {
+            $driveDate = date('Y-m-d H:i:s', $driveTs);
+            $deadline = date('Y-m-d H:i:s', $deadlineTs);
             $upd = $pdo->prepare(
                 'UPDATE drives
                  SET company = ?, job_role = ?, description = ?, eligible_branch = ?, min_cgpa = ?, graduation_year = ?, drive_date = ?, application_deadline = ?

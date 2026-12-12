@@ -23,21 +23,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_csrf('rounds.php?id=' . $id);
     $name = trim($_POST['round_name'] ?? '');
     $number = (int) ($_POST['round_number'] ?? 0);
-    $date = $_POST['round_date'] ?? null;
+    $dateInput = trim($_POST['round_date'] ?? '');
+    $date = $dateInput !== '' && strtotime($dateInput) !== false ? date('Y-m-d H:i:s', strtotime($dateInput)) : null;
     $status = $_POST['status'] ?? 'Pending';
     $remarks = trim($_POST['remarks'] ?? '');
 
     if ($name !== '' && $number > 0 && in_array($status, ['Pending', 'Cleared', 'Rejected'], true)) {
-        $q = $pdo->prepare(
-            'INSERT INTO application_rounds (application_id, round_name, round_number, round_date, status, remarks)
-             VALUES (?, ?, ?, ?, ?, ?)
-             ON DUPLICATE KEY UPDATE
-                 round_name = VALUES(round_name),
-                 round_date = VALUES(round_date),
-                 status = VALUES(status),
-                 remarks = VALUES(remarks)'
-        );
-        $q->execute([$id, $name, $number, $date ?: null, $status, $remarks]);
+        $existingRound = $pdo->prepare('SELECT id FROM application_rounds WHERE application_id = ? AND round_number = ?');
+        $existingRound->execute([$id, $number]);
+        $existingId = $existingRound->fetchColumn();
+        if ($existingId) {
+            $q = $pdo->prepare(
+                'UPDATE application_rounds
+                 SET round_name = ?, round_date = ?, status = ?, remarks = ?, updated_at = CURRENT_TIMESTAMP
+                 WHERE id = ?'
+            );
+            $q->execute([$name, $date, $status, $remarks, (int) $existingId]);
+        } else {
+            $q = $pdo->prepare(
+                'INSERT INTO application_rounds (application_id, round_name, round_number, round_date, status, remarks)
+                 VALUES (?, ?, ?, ?, ?, ?)'
+            );
+            $q->execute([$id, $name, $number, $date, $status, $remarks]);
+        }
         flash('Round #' . $number . ' saved.');
     } else {
         flash('Enter a round name and a valid round number.', 'error');

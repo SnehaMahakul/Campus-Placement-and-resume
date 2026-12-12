@@ -66,20 +66,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['resume'])) {
 
                     $keywords = parse_resume_keywords($text);
 
-                    $save = $pdo->prepare(
-                        'INSERT INTO student_resumes (student_id, resume_path, resume_text, parsed_keywords)
-                         VALUES (?, ?, ?, ?)
-                         ON DUPLICATE KEY UPDATE
-                             resume_path = VALUES(resume_path),
-                             resume_text = VALUES(resume_text),
-                             parsed_keywords = VALUES(parsed_keywords)'
-                    );
-                    $save->execute([
-                        $studentId,
-                        $relative,
-                        $text,
-                        implode(', ', $keywords),
-                    ]);
+                    $existsStmt = $pdo->prepare('SELECT student_id FROM student_resumes WHERE student_id = ?');
+                    $existsStmt->execute([$studentId]);
+                    if ($existsStmt->fetchColumn()) {
+                        $save = $pdo->prepare(
+                            'UPDATE student_resumes
+                             SET resume_path = ?, resume_text = ?, parsed_keywords = ?, updated_at = CURRENT_TIMESTAMP
+                             WHERE student_id = ?'
+                        );
+                        $save->execute([$relative, $text, implode(', ', $keywords), $studentId]);
+                    } else {
+                        $save = $pdo->prepare(
+                            'INSERT INTO student_resumes (student_id, resume_path, resume_text, parsed_keywords)
+                             VALUES (?, ?, ?, ?)'
+                        );
+                        $save->execute([$studentId, $relative, $text, implode(', ', $keywords)]);
+                    }
 
                     $kwMessage = count($keywords)
                         ? implode(', ', $keywords)

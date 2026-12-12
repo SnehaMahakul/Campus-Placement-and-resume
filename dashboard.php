@@ -33,7 +33,10 @@ $user = current_user();
     $pStmt->execute([$studentId]);
     $profile = $pStmt->fetch();
 
-    $activeDrives = $pdo->query('SELECT * FROM drives WHERE application_deadline >= NOW()')->fetchAll();
+    $now = date('Y-m-d H:i:s');
+    $adStmt = $pdo->prepare('SELECT * FROM drives WHERE application_deadline >= ?');
+    $adStmt->execute([$now]);
+    $activeDrives = $adStmt->fetchAll();
     $eligibleCount = 0;
     foreach ($activeDrives as $ad) {
         if (student_is_eligible($profile, $ad)) {
@@ -134,8 +137,11 @@ $user = current_user();
 </div>
 
 <?php else:
+    $now = date('Y-m-d H:i:s');
     $totalDrives = (int) $pdo->query('SELECT COUNT(*) FROM drives')->fetchColumn();
-    $activeDrives = (int) $pdo->query('SELECT COUNT(*) FROM drives WHERE application_deadline >= NOW()')->fetchColumn();
+    $adStmt = $pdo->prepare('SELECT COUNT(*) FROM drives WHERE application_deadline >= ?');
+    $adStmt->execute([$now]);
+    $activeDrives = (int) $adStmt->fetchColumn();
     $totalApps = (int) $pdo->query('SELECT COUNT(*) FROM applications')->fetchColumn();
     $shortlistedApps = (int) $pdo->query("SELECT COUNT(*) FROM applications WHERE status IN ('Shortlisted','Selected','Offer Released')")->fetchColumn();
     $offersCount = (int) $pdo->query('SELECT COUNT(*) FROM offers')->fetchColumn();

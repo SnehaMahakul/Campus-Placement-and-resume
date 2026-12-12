@@ -35,17 +35,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($offerDate && $joining && strtotime($joining) < strtotime($offerDate)) {
         $error = 'Joining date cannot be earlier than the offer date.';
     } elseif (in_array($status, ['Pending', 'Accepted', 'Declined', 'Withdrawn'], true)) {
-        $q = $pdo->prepare(
-            'INSERT INTO offers (application_id, package_lpa, offer_date, joining_date, status, notes)
-             VALUES (?, ?, ?, ?, ?, ?)
-             ON DUPLICATE KEY UPDATE
-                 package_lpa = VALUES(package_lpa),
-                 offer_date = VALUES(offer_date),
-                 joining_date = VALUES(joining_date),
-                 status = VALUES(status),
-                 notes = VALUES(notes)'
-        );
-        $q->execute([$id, $package, $offerDate, $joining, $status, $notes]);
+        $existingOffer = $pdo->prepare('SELECT id FROM offers WHERE application_id = ?');
+        $existingOffer->execute([$id]);
+        $offerId = $existingOffer->fetchColumn();
+        if ($offerId) {
+            $q = $pdo->prepare(
+                'UPDATE offers
+                 SET package_lpa = ?, offer_date = ?, joining_date = ?, status = ?, notes = ?
+                 WHERE id = ?'
+            );
+            $q->execute([$package, $offerDate, $joining, $status, $notes, (int) $offerId]);
+        } else {
+            $q = $pdo->prepare(
+                'INSERT INTO offers (application_id, package_lpa, offer_date, joining_date, status, notes)
+                 VALUES (?, ?, ?, ?, ?, ?)'
+            );
+            $q->execute([$id, $package, $offerDate, $joining, $status, $notes]);
+        }
 
         if ($status !== 'Withdrawn') {
             $u = $pdo->prepare("UPDATE applications SET status = 'Offer Released' WHERE id = ?");

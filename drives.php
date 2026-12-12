@@ -29,7 +29,9 @@ foreach ($appStmt->fetchAll() as $row) {
 $q = trim($_GET['q'] ?? '');
 $eligibleOnly = ($_GET['eligible_only'] ?? '') === '1';
 
-$drives = $pdo->query('SELECT * FROM drives WHERE application_deadline >= NOW() ORDER BY drive_date ASC')->fetchAll();
+$dStmt = $pdo->prepare('SELECT * FROM drives WHERE application_deadline >= ? ORDER BY drive_date ASC');
+$dStmt->execute([date('Y-m-d H:i:s')]);
+$drives = $dStmt->fetchAll();
 
 $filtered = [];
 foreach ($drives as $d) {

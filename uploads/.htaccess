@@ -1,0 +1,4 @@
+<FilesMatch "\.(sqlite|sqlite3|db|sql|php|phtml|phar)$">
+  Require all denied
+</FilesMatch>
+Options -Indexes

@@ -23,8 +23,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $year = $yearInput !== '' ? (int) $yearInput : null;
     $driveDateInput = $_POST['drive_date'] ?? '';
     $deadlineInput = $_POST['application_deadline'] ?? '';
-    $driveDate = str_replace('T', ' ', $driveDateInput);
-    $deadline = str_replace('T', ' ', $deadlineInput);
+    $driveTs = strtotime(str_replace('T', ' ', $driveDateInput));
+    $deadlineTs = strtotime(str_replace('T', ' ', $deadlineInput));
     $description = trim($_POST['description'] ?? '');
 
     if (
@@ -32,12 +32,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         || $role === ''
         || $cgpa < 0
         || $cgpa > 10
-        || strtotime($driveDate) === false
-        || strtotime($deadline) === false
-        || strtotime($deadline) > strtotime($driveDate)
+        || $driveTs === false
+        || $deadlineTs === false
+        || $deadlineTs > $driveTs
     ) {
         $error = 'Enter valid drive details. Application deadline must be before the drive date.';
     } else {
+        $driveDate = date('Y-m-d H:i:s', $driveTs);
+        $deadline = date('Y-m-d H:i:s', $deadlineTs);
         $stmt = $pdo->prepare(
             'INSERT INTO drives (company, job_role, description, eligible_branch, min_cgpa, graduation_year, drive_date, application_deadline, created_by)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'

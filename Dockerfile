@@ -2,11 +2,13 @@ FROM php:8.2-apache
 
 # Install system packages and PHP extensions required for MySQL and PDF parsing
 RUN apt-get update && apt-get install -y --no-install-recommends \
+        ca-certificates \
         git \
         unzip \
+        libpq-dev \
         libzip-dev \
         zlib1g-dev \
-    && docker-php-ext-install -j"$(nproc)" pdo pdo_mysql zip \
+    && docker-php-ext-install -j"$(nproc)" pdo pdo_mysql pdo_pgsql zip \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
@@ -17,6 +19,7 @@ RUN a2enmod rewrite headers \
 # Configure PHP production & upload defaults
 RUN { \
         echo 'expose_php = Off'; \
+        echo 'error_log = /proc/self/fd/2'; \
         echo 'upload_max_filesize = 8M'; \
         echo 'post_max_size = 10M'; \
         echo 'memory_limit = 256M'; \

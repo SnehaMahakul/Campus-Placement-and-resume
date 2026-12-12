@@ -2,18 +2,23 @@
 require_once 'config/database.php';
 require_once 'includes/functions.php';
 
-$activeDrivesCount = (int) $pdo->query('SELECT COUNT(*) FROM drives WHERE application_deadline >= NOW()')->fetchColumn();
+$now = date('Y-m-d H:i:s');
+$activeStmt = $pdo->prepare('SELECT COUNT(*) FROM drives WHERE application_deadline >= ?');
+$activeStmt->execute([$now]);
+$activeDrivesCount = (int) $activeStmt->fetchColumn();
 $studentsCount = (int) $pdo->query("SELECT COUNT(*) FROM users WHERE role = 'student'")->fetchColumn();
 $applicationsCount = (int) $pdo->query('SELECT COUNT(*) FROM applications')->fetchColumn();
 $offersCount = (int) $pdo->query('SELECT COUNT(*) FROM offers')->fetchColumn();
 
-$featuredDrives = $pdo->query(
+$fdStmt = $pdo->prepare(
     'SELECT id, company, job_role, eligible_branch, min_cgpa, drive_date, application_deadline
      FROM drives
-     WHERE application_deadline >= NOW()
+     WHERE application_deadline >= ?
      ORDER BY drive_date ASC
      LIMIT 4'
-)->fetchAll();
+);
+$fdStmt->execute([$now]);
+$featuredDrives = $fdStmt->fetchAll();
 
 $loggedIn = is_logged_in();
 $staff = is_staff();

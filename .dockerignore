@@ -4,6 +4,9 @@
 .idea
 .gemini
 vendor
+uploads/*.sqlite
+uploads/*.sqlite3
+uploads/*.db
 uploads/resumes/*.pdf
 *.log
 *.tmp
